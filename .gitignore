@@ -1,0 +1,16 @@
+.DS_Store
+node_modules/
+.vercel
+.env*
+
+# build output: Vercel rebuilds it from source on every push
+dist/
+
+# the kit's stock media (this site uses Riteline's own photos instead)
+stock/
+
+# raw or unused media, kept locally only
+work/riteline/orbit/
+work/riteline/hero.mp4
+work/riteline/hero-m.mp4
+work/riteline/hero-poster.jpg
