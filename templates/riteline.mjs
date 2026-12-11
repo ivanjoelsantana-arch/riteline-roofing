@@ -325,9 +325,6 @@ body.ready .hero-fade.d1{transition-delay:.45s}body.ready .hero-fade.d2{transiti
 .fears{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair)}
 .fears li{position:relative;padding:20px 0;border-bottom:1px solid var(--hair);font-family:var(--disp);font-size:clamp(24px,2.3vw,34px);line-height:1.15;color:var(--ink2)}
 .fears li span{position:relative;display:inline}
-.fears li span::after{content:"";position:absolute;left:-2%;right:-2%;top:56%;height:2px;background:var(--goldGrad);transform:scaleX(0);transform-origin:left;transition:transform 1.1s var(--ease2);transition-delay:inherit}
-.fears li.in span::after{transform:scaleX(1)}
-.fears li.in{color:var(--muted)}
 .problem .close{margin-top:clamp(60px,9vh,100px);max-width:62ch;font-size:clamp(18px,1.45vw,21px);color:var(--ink2);border-left:1px solid var(--hair2);padding-left:28px}
 
 /* ---------- objections ---------- */
