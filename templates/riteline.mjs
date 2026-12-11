@@ -60,8 +60,8 @@ export const page = (c) => {
     if (o.orbit) return '';
     const im = o.img;
     return `<figure class="obj-media${im.inset ? ' has-inset' : ''}" data-reveal>
-      <div class="mi"><img src="assets/photos/${im.src}" alt="${esc(im.cap)}" loading="lazy" decoding="async"></div>
-      ${im.inset ? `<div class="mi inset"><img src="assets/photos/${im.inset}" alt="${esc(im.insetCap)}" loading="lazy" decoding="async"><span>${esc(im.insetCap)}</span></div>` : ''}
+      <div class="mi"><div class="ms"><img src="assets/photos/${im.src}" alt="${esc(im.cap)}" loading="lazy" decoding="async"></div></div>
+      ${im.inset ? `<div class="mi inset"><div class="ms"><img src="assets/photos/${im.inset}" alt="${esc(im.insetCap)}" loading="lazy" decoding="async"></div><span>${esc(im.insetCap)}</span></div>` : ''}
       <figcaption>${esc(im.cap)}</figcaption>
     </figure>`;
   };
@@ -180,6 +180,15 @@ body::before{content:"";position:fixed;inset:-12%;z-index:-1;pointer-events:none
   radial-gradient(60% 60% at 30% 72%,oklch(0.22 0.05 262 / .5),transparent 72%);
   animation:meshDrift 30s ease-in-out infinite}
 .grade{opacity:.45}
+/* Full-screen overlays, made cheap to scroll under. The engine's grain was 4x the screen and blended
+   (mix-blend-mode) against every pixel below it on every frame, and so was the vignette. Same look, plain layers. */
+.grain{inset:-8%;mix-blend-mode:normal;opacity:.028}
+.grade{mix-blend-mode:normal}
+/* scroll progress bar: GPU-driven by the scroll itself where supported (the engine resized it on every scroll event) */
+@supports (animation-timeline: scroll()){
+  .sprog{width:100%!important;transform-origin:0 50%;transform:scaleX(0);animation:sprogGrow linear both;animation-timeline:scroll(root block)}
+  @keyframes sprogGrow{to{transform:scaleX(1)}}
+}
 /* limestone sections: same components, re-themed by scoped tokens */
 .light{--bg:${c.light};--bg2:oklch(0.993 0.003 85);--bg3:oklch(0.93 0.01 85);--ink:oklch(0.26 0.045 254);--ink2:oklch(0.37 0.04 254);--muted:oklch(0.5 0.03 254);--hair:oklch(0.26 0.045 254 / .12);--hair2:oklch(0.26 0.045 254 / .2);--acc:oklch(0.6 0.13 66);--accSoft:oklch(0.6 0.13 66);--star:oklch(0.76 0.15 74);position:relative;background:var(--bg);color:var(--ink)}
 .light::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(50% 60% at 85% 10%,oklch(0.9 0.05 85 / .55),transparent 70%),radial-gradient(40% 50% at 5% 90%,oklch(0.9 0.03 250 / .5),transparent 70%)}
@@ -282,7 +291,8 @@ body.ready .hc-badge{opacity:1;transform:none}
 .hc-badge small{display:block;margin-top:7px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
 .hero-eye .loc{display:inline-flex;align-items:center;gap:12px}
 .hero-eye .loc::before{content:"";width:28px;height:1px;background:var(--goldGrad)}
-@media (min-width:861px){.hero .hero-eye .g{display:none}.hero-bg img,.hero-card{will-change:transform}.hero-in{will-change:transform,opacity}}
+@media (min-width:861px){.hero .hero-eye .g{display:none}}
+@media (min-width:861px) and (hover:hover) and (pointer:fine){.hero-in{will-change:transform,opacity}}
 .hero .btn-ghost{backdrop-filter:none;-webkit-backdrop-filter:none;background:color-mix(in oklch,var(--bg) 62%,transparent)}
 body.settled .hc-img{clip-path:none}
 .footfx:not(.on) *{animation-play-state:paused}
@@ -349,22 +359,26 @@ body.ready .hero-fade.d1{transition-delay:.45s}body.ready .hero-fade.d2{transiti
 .obj-copy p{margin:0 0 16px;color:var(--ink2)}
 .obj-copy p:last-child{margin-bottom:0}
 .obj-media{margin:0;position:relative}
-.obj-media .mi{position:relative;overflow:hidden;border-radius:16px;aspect-ratio:4/5;background:var(--bg2)}
-.obj-media .mi img{width:100%;height:118%;object-fit:cover;will-change:transform}
+.obj-media .mi{position:relative;overflow:hidden;border-radius:16px;aspect-ratio:4/5}
+/* .ms = the photo's own sliding sheet; the photo never moves while the page scrolls */
+.obj-media .ms{position:absolute;inset:0;overflow:hidden;background:var(--bg2)}
+.obj-media .ms>img{width:100%;height:100%;object-fit:cover}
 .obj-media figcaption{margin-top:14px;font-size:12.5px;color:var(--muted);letter-spacing:.02em;display:flex;gap:10px;align-items:center}
 .obj-media figcaption::before{content:"";width:18px;height:1px;background:var(--goldGrad)}
 .obj-media.has-inset{padding-bottom:12%}
 .obj-media .mi.inset{position:absolute;width:48%;aspect-ratio:1;left:-10%;bottom:0;border:6px solid var(--bg);border-radius:14px;box-shadow:0 30px 60px -20px oklch(0.08 0.01 255 / .8)}
-.obj-media .mi.inset img{height:115%}
 .obj-media .mi.inset span{position:absolute;left:12px;bottom:10px;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);text-shadow:0 1px 12px oklch(0.1 0.01 255 / .9)}
 .obj-media.has-inset figcaption{position:absolute;right:0;bottom:0;margin:0;width:46%}
-/* clip reveal for photos (overrides the engine's fade-up) */
+/* wipe reveal for photos, built from transforms only so it runs on the GPU and never fights the scroll:
+   the sheet slides up inside the frame while the photo counter-slides, so the photo itself stays put */
 .obj-media[data-reveal],.obj-media[data-reveal].in{opacity:1;transform:none}
-.obj-media[data-reveal] .mi{clip-path:inset(100% 0 0 0 round 16px);transition:clip-path 1.5s var(--ease2)}
-.obj-media[data-reveal].in .mi{clip-path:inset(0 0 0 0 round 16px)}
-.obj-media[data-reveal].in .mi.inset{transition-delay:.45s}
-.obj-media[data-reveal] .mi>img{scale:1.16;transition:scale 2.2s var(--ease)}
-.obj-media[data-reveal].in .mi>img{scale:1}
+.obj-media[data-reveal] .mi:not(.inset) .ms{transform:translate3d(0,100%,0);transition:transform 1.5s var(--ease2)}
+.obj-media[data-reveal] .mi:not(.inset) .ms>img{translate:0 -100%;transition:translate 1.5s var(--ease2),scale 2.2s var(--ease)}
+.obj-media[data-reveal] .ms>img{scale:1.16;transition:scale 2.2s var(--ease)}
+.obj-media[data-reveal].in .mi .ms{transform:none}
+.obj-media[data-reveal].in .mi .ms>img{translate:none;scale:1}
+.obj-media[data-reveal] .mi.inset{opacity:0;transform:translate3d(0,36px,0);transition:opacity 1s var(--ease) .45s,transform 1.4s var(--ease) .45s}
+.obj-media[data-reveal].in .mi.inset{opacity:1;transform:none}
 .obj-media figcaption{opacity:0;transition:opacity 1s .6s}.obj-media.in figcaption{opacity:1}
 .obj-proof{margin-top:clamp(44px,6vh,70px)}
 .proof-k{display:flex;align-items:center;gap:14px;font-size:11.5px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--acc);margin-bottom:20px}
@@ -449,7 +463,7 @@ body.ready .hero-fade.d1{transition-delay:.45s}body.ready .hero-fade.d2{transiti
 .rv-view{position:relative;overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;padding:10px 0 30px;-webkit-mask-image:linear-gradient(90deg,transparent,oklch(0 0 0) 6%,oklch(0 0 0) 94%,transparent);mask-image:linear-gradient(90deg,transparent,oklch(0 0 0) 6%,oklch(0 0 0) 94%,transparent)}
 .rv-view.dragging{cursor:grabbing}
 .rv-track{display:flex;gap:20px;width:max-content;will-change:transform;align-items:flex-start}
-.cc{flex:0 0 clamp(300px,30vw,400px);padding:30px 30px 26px;border-radius:20px;background:var(--bg2);border:1px solid var(--hair);box-shadow:0 26px 50px -30px oklch(0.3 0.06 254 / .35);display:flex;flex-direction:column;gap:18px;transition:border-color .4s,transform .6s var(--ease)}
+.cc{flex:0 0 clamp(300px,30vw,400px);padding:30px 30px 26px;border-radius:20px;background:var(--bg2);border:1px solid var(--hair);box-shadow:0 26px 50px -30px oklch(0.3 0.06 254 / .35);display:flex;flex-direction:column;gap:18px;transition:border-color .4s}
 .cc:hover{border-color:color-mix(in oklch,var(--acc) 45%,transparent)}
 .cc-t{margin:0;font-size:16px;line-height:1.62;color:var(--ink2)}
 .cc.long .cc-t{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
@@ -562,7 +576,7 @@ footer.site .footfx{position:absolute;inset:0;z-index:0;pointer-events:none;over
   .f-top{grid-template-columns:1fr 1fr}
   .f-top>div:first-child{grid-column:1/-1}
   .work-pin{height:auto;padding:100px 0 64px;display:block}
-  .work-track{overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--pad);-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:10px}
+  .work-track{overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--pad);-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:10px;will-change:auto}
   .work-track::-webkit-scrollbar{display:none}
   .work-intro{flex-basis:84vw;scroll-snap-align:start}
   .work-intro .d-desk{display:none}.work-intro .d-mob{display:inline}
@@ -588,6 +602,16 @@ footer.site .footfx{position:absolute;inset:0;z-index:0;pointer-events:none;over
   .hero-ctas .btn{flex:1 1 100%;justify-content:center}
   .fg{grid-template-columns:1fr}
   .hero-eye{font-size:11px}
+}
+/* touch screens wider than a phone (iPads, touch laptops in tablet mode): finger scrolling runs off the
+   main thread, so a scroll-pinned pan would lag behind the finger. Give them the native swipe row instead. */
+@media (min-width:861px) and (hover:none),(min-width:861px) and (pointer:coarse),(min-width:861px) and (pointer:none){
+  .work-pin{height:auto;padding:clamp(100px,13vh,150px) 0 clamp(70px,10vh,110px);display:block}
+  .work-track{overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--pad);-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:10px;will-change:auto}
+  .work-track::-webkit-scrollbar{display:none}
+  .work-intro{scroll-snap-align:start}
+  .work-intro .d-desk{display:none}.work-intro .d-mob{display:inline}
+  .wp,.wp:nth-child(odd){height:min(52vh,480px);transform:none;scroll-snap-align:center}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -746,7 +770,7 @@ footer.site .footfx{position:absolute;inset:0;z-index:0;pointer-events:none;over
 </section>
 
 <section class="process" id="how">
-  <video autoplay muted loop playsinline preload="none" src="assets/process.mp4" aria-hidden="true"></video>
+  <video muted loop playsinline preload="none" src="assets/process.mp4" aria-hidden="true"></video>
   <div class="wrap">
     <div class="k" data-reveal>${c.process.k}</div>
     <h2 class="h2" data-lines>${c.process.h}</h2>
@@ -899,17 +923,13 @@ footer.site .footfx{position:absolute;inset:0;z-index:0;pointer-events:none;over
   /* ---------------- GSAP scroll moments ---------------- */
   if(hasGsap && !reduce){
     gsap.registerPlugin(ScrollTrigger);
-    // 2. photos drift inside their frames
-    gsap.utils.toArray('.obj-media .mi:not(.inset) img').forEach(function(img){
-      gsap.fromTo(img,{yPercent:-7},{yPercent:7,ease:'none',scrollTrigger:{trigger:img.parentNode,start:'top bottom',end:'bottom top',scrub:true}});
-    });
-    // 3. horizontal work pan (desktop)
+    // Photos are never moved by scroll position: a picture shifting inside its frame while the page
+    // scrolls is exactly what reads as jitter (it can never land on the same pixel grid as the scroll,
+    // and on touch screens it trails the finger by a frame). Scroll-linked motion is kept to text and
+    // the pinned work pan, and only for mouse/trackpad, where Lenis drives the scroll in the same frame.
     var mm=gsap.matchMedia();
-    mm.add('(min-width: 861px)',function(){
-      var hs={trigger:'.hero',start:'top top',end:'bottom top',scrub:true};
-      gsap.to('.hero-card',{yPercent:-12,ease:'none',scrollTrigger:hs});
+    mm.add('(min-width: 861px) and (hover: hover) and (pointer: fine)',function(){
       gsap.to('.hero-in',{y:-50,opacity:.1,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
-      gsap.fromTo('.hero-bg img',{yPercent:0},{yPercent:9,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
       var track=D.getElementById('workTrack');
       var dist=function(){return Math.max(0,track.scrollWidth-innerWidth);};
       gsap.to(track,{x:function(){return -dist();},ease:'none',scrollTrigger:{trigger:'#work',start:'top top',end:function(){return '+='+dist();},pin:'.work-pin',scrub:1,invalidateOnRefresh:true,anticipatePin:1}});
@@ -955,7 +975,13 @@ footer.site .footfx{position:absolute;inset:0;z-index:0;pointer-events:none;over
     new IntersectionObserver(function(es){if(es[0].isIntersecting)load();},{rootMargin:'150% 0px'}).observe(wrap);
     var vis=false, running=false;
     new IntersectionObserver(function(es){vis=es[0].isIntersecting; wrap.classList.toggle('vis',vis); if(vis&&!running){running=true;requestAnimationFrame(tick);}},{rootMargin:'200px 0px'}).observe(wrap);
-    function size(){var r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));drawn=-1;}
+    // only touch the canvas when its size really changed (phones fire resize as the toolbar hides)
+    var stickTop=0, stickH=1;
+    function size(){
+      var r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));
+      stickTop=parseFloat(getComputedStyle(stick).top)||0; stickH=stick.offsetHeight;
+      if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;drawn=-1;}
+    }
     function near(i){i=clamp(Math.round(i),0,N-1);for(var k=0;k<N;k++){if(ok[i-k])return i-k;if(ok[i+k])return i+k;}return -1;}
     function draw(f){
       var a=Math.floor(f), t=f-a, ia=near(a); if(ia<0)return;
@@ -967,7 +993,7 @@ footer.site .footfx{position:absolute;inset:0;z-index:0;pointer-events:none;over
       if(!vis){running=false;return;}
       var r=wrap.getBoundingClientRect();
       if(started){
-        var top=parseFloat(getComputedStyle(stick).top)||0, p=clamp((top-r.top)/Math.max(1,r.height-stick.offsetHeight),0,1);
+        var p=clamp((stickTop-r.top)/Math.max(1,r.height-stickH),0,1);
         var target=p*(N-1); cur+=(target-cur)*(reduce?1:0.16); if(Math.abs(target-cur)<0.004)cur=target;
         if(Math.abs(cur-drawn)>0.003||drawn<0){draw(cur);drawn=cur;}
         if(p!==lastP){lastP=p; deg.textContent=String(Math.round(p*150)).padStart(3,'0')+'°'; bar.style.transform='scaleX('+p.toFixed(4)+')'; if(p>0.02)wrap.classList.add('moved');}
@@ -980,48 +1006,119 @@ footer.site .footfx{position:absolute;inset:0;z-index:0;pointer-events:none;over
   /* ---------------- footer aurora + particles: paused while off screen ---------------- */
   (function(){var fx=D.querySelector('.footfx'); if(!fx)return; new IntersectionObserver(function(es){fx.classList.toggle('on',es[0].isIntersecting);},{rootMargin:'100px 0px'}).observe(fx);})();
 
-  /* ---------------- reviews carousel: auto-rotating + draggable + infinite ---------------- */
+  /* ---------------- reviews carousel: auto-rotating + draggable + infinite ----------------
+     The rolling motion is a Web Animation, so the browser's compositor (GPU thread) moves the strip:
+     it keeps gliding at a perfectly even pace while the page scrolls, whatever the main thread is doing.
+     JavaScript only steps in while someone drags, flings or taps the arrows. */
   (function(){
-    var view=D.getElementById('rvView'), track=D.getElementById('rvTrack'); if(!view)return;
-    var x=0, half=0, speed=reduce?0:34, vel=0, drag=false, hover=false, sx=0, sxPos=0, lastX=0, lastT=0, moved=0, nudge=0, last=performance.now(), inView=true;
-    function measure(){ half=track.scrollWidth/2; }
-    measure(); addEventListener('resize',measure); if(D.fonts&&D.fonts.ready)D.fonts.ready.then(measure);
-    function wrapX(){ if(half<=0)return; while(x<=-half)x+=half; while(x>0)x-=half; }
-    function frame(now){
-      var dt=Math.min(64,now-last)/1000; last=now;
-      if(!drag && !inView){ requestAnimationFrame(frame); return; }
-      if(!drag && inView){
-        if(Math.abs(vel)>5){ x+=vel*dt; vel*=Math.pow(0.02,dt); }
-        else if(nudge){ var step=nudge*Math.min(1,dt*7); x+=step; nudge-=step; if(Math.abs(nudge)<0.5)nudge=0; }
-        else if(!hover){ x-=speed*dt; }
-      }
-      wrapX();
-      track.style.transform='translate3d('+x+'px,0,0)';
-      requestAnimationFrame(frame);
+    var view=D.getElementById('rvView'), track=D.getElementById('rvTrack'); if(!view||!track.animate)return;
+    var SPEED=34;                                   // px per second
+    var anim=null, period=0, dur=0, inView=false, hover=false;
+    var rate=0, rateGoal=reduce?0:1, rRaf=0, rLast=0; // playback rate eases in/out instead of snapping
+    var drag=false, busy=false, pid=null, axis='', sx=0, sy=0, sxPos=0, lastX=0, lastT=0, vel=0, moved=0;
+    var mRaf=0, mx=0, pending=0, mLast=0;
+
+    // one loop = distance from the first card to its duplicate (exact, so the seam never jumps)
+    function getPeriod(){
+      var k=track.children, n=k.length/2; if(!n||n%1)return track.scrollWidth/2;
+      return k[n].getBoundingClientRect().left-k[0].getBoundingClientRect().left;
     }
-    requestAnimationFrame(frame);
-    new IntersectionObserver(function(es){inView=es[0].isIntersecting;}).observe(view);
-    view.addEventListener('mouseenter',function(){hover=true;});
-    view.addEventListener('mouseleave',function(){hover=false;});
+    function pos(){ if(!anim||!dur)return 0; var t=anim.currentTime||0; return -(((t%dur)+dur)%dur)/dur*period; }
+    function setPos(x){ if(!anim||!period)return; x%=period; if(x>0)x-=period; anim.currentTime=(-x/period)*dur; }
+    function setRate(v){ rate=v; if(!anim)return; if(anim.updatePlaybackRate)anim.updatePlaybackRate(v); else anim.playbackRate=v; }
+    function apply(){
+      if(!anim)return;
+      var hold=drag||busy||!inView;
+      if(hold){ if(anim.playState!=='paused')anim.pause(); }
+      else if(anim.playState!=='running')anim.play();
+    }
+    function ramp(){
+      if(rRaf)return; rLast=performance.now();
+      rRaf=requestAnimationFrame(function step(now){
+        var dt=Math.min(64,now-rLast)/1000; rLast=now;
+        var v=rate+(rateGoal-rate)*(1-Math.pow(0.004,dt)); if(Math.abs(rateGoal-v)<0.01)v=rateGoal;
+        setRate(v); rRaf=(v!==rateGoal)?requestAnimationFrame(step):0;
+      });
+    }
+    function build(){
+      var p=getPeriod(); if(!(p>0))return;
+      if(anim&&Math.abs(p-period)<0.25)return;
+      var frac=(anim&&period)?pos()/period:0;
+      period=p; dur=period/SPEED*1000;
+      if(anim)anim.cancel();
+      anim=track.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d('+(-period)+'px,0,0)'}],{duration:dur,iterations:Infinity,easing:'linear'});
+      anim.pause(); setPos(frac*period); setRate(rate); apply();
+    }
+    build(); addEventListener('resize',build); if(D.fonts&&D.fonts.ready)D.fonts.ready.then(build);
+    setRate(0); ramp();
+    new IntersectionObserver(function(es){inView=es[0].isIntersecting;apply();}).observe(view);
+
+    // hover (real mouse only) eases the roll to a stop so a review can be read
+    view.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'){hover=true;rateGoal=0;ramp();}});
+    view.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse'){hover=false;rateGoal=reduce?0:1;ramp();}});
+
+    // manual motion: fling momentum + arrow nudges (JS-driven, only while it is happening)
+    function stopManual(){ if(mRaf){cancelAnimationFrame(mRaf);mRaf=0;} busy=false; pending=0; }
+    function manual(){
+      if(mRaf)return; busy=true; apply(); mx=pos(); mLast=performance.now();
+      mRaf=requestAnimationFrame(function step(now){
+        var dt=Math.min(64,now-mLast)/1000; mLast=now;
+        if(Math.abs(vel)>25){ mx+=vel*dt; vel*=Math.pow(0.03,dt); } else vel=0;
+        if(pending){ var s=pending*Math.min(1,dt*7); mx+=s; pending-=s; if(Math.abs(pending)<0.5){mx+=pending;pending=0;} }
+        setPos(mx);
+        if(vel||pending){ mRaf=requestAnimationFrame(step); }
+        else { mRaf=0; busy=false; resume(); }
+      });
+    }
+    function resume(){ setRate(0); apply(); ramp(); }
+
+    // dragging. Touch: wait until the finger clearly goes sideways, so a vertical page scroll that starts
+    // on a card never nudges the strip (that tiny sideways twitch was the jitter on phones and iPads).
+    function startDrag(e){
+      stopManual(); vel=0; drag=true; sxPos=pos(); sx=e.clientX; lastX=e.clientX; lastT=e.timeStamp; apply();
+      view.classList.add('dragging'); try{view.setPointerCapture(e.pointerId);}catch(_){}
+    }
     view.addEventListener('pointerdown',function(e){
-      if(e.button!==undefined&&e.button!==0)return;
-      drag=true; moved=0; vel=0; nudge=0; sx=e.clientX; sxPos=x; lastX=e.clientX; lastT=performance.now();
-      view.classList.add('dragging'); view.setPointerCapture&&view.setPointerCapture(e.pointerId);
+      if(e.button>0||pid!==null)return;
+      pid=e.pointerId; sx=e.clientX; sy=e.clientY; moved=0; axis='';
+      if(e.pointerType==='mouse'){axis='x';startDrag(e);}
     });
     view.addEventListener('pointermove',function(e){
-      if(!drag)return;
-      var dx=e.clientX-sx; moved=Math.max(moved,Math.abs(dx)); x=sxPos+dx;
-      var t=performance.now(), dtt=Math.max(1,t-lastT); vel=(e.clientX-lastX)/dtt*1000; lastX=e.clientX; lastT=t;
+      if(e.pointerId!==pid)return;
+      if(!drag){
+        if(axis)return;
+        var ax=Math.abs(e.clientX-sx), ay=Math.abs(e.clientY-sy);
+        if(ax<10&&ay<10)return;
+        if(ax>ay*1.3){axis='x';startDrag(e);} else {axis='y';pid=null;}
+        return;
+      }
+      var dx=e.clientX-sx; moved=Math.max(moved,Math.abs(dx)); setPos(sxPos+dx);
+      var dtt=Math.max(1,e.timeStamp-lastT), v=(e.clientX-lastX)/dtt*1000; vel=vel*0.5+v*0.5; lastX=e.clientX; lastT=e.timeStamp;
     });
-    function end(){ if(!drag)return; drag=false; view.classList.remove('dragging'); vel=clamp(vel,-1800,1800); }
+    function end(e){
+      if(e&&e.pointerId!==pid)return;
+      pid=null; if(!drag)return;
+      drag=false; view.classList.remove('dragging');
+      if(e&&e.timeStamp-lastT>90)vel=0;          // finger stopped before letting go: no fling
+      vel=clamp(vel,-1800,1800);
+      if(Math.abs(vel)>25)manual(); else resume();
+    }
     view.addEventListener('pointerup',end); view.addEventListener('pointercancel',end); view.addEventListener('lostpointercapture',end);
     view.addEventListener('click',function(e){
-      if(moved>6){e.preventDefault();e.stopPropagation();return;}
+      if(moved>6){e.preventDefault();e.stopPropagation();moved=0;return;}
       var b=e.target.closest('.cc-more'); if(b){b.closest('.cc').classList.add('open');}
     },true);
     function cardW(){var c=track.querySelector('.cc');return c?c.getBoundingClientRect().width+20:400;}
-    D.getElementById('rvPrev').addEventListener('click',function(){vel=0;nudge+=cardW();});
-    D.getElementById('rvNext').addEventListener('click',function(){vel=0;nudge-=cardW();});
+    D.getElementById('rvPrev').addEventListener('click',function(){vel=0;pending+=cardW();manual();});
+    D.getElementById('rvNext').addEventListener('click',function(){vel=0;pending-=cardW();manual();});
+  })();
+
+  /* ---------------- process video: plays only while it is on screen ---------------- */
+  (function(){
+    var v=D.querySelector('.process>video'); if(!v)return; v.muted=true;
+    new IntersectionObserver(function(es){
+      if(es[0].isIntersecting){var p=v.play(); if(p&&p.catch)p.catch(function(){});} else v.pause();
+    },{rootMargin:'200px 0px'}).observe(v);
   })();
 
   /* ---------------- quote form ---------------- */
